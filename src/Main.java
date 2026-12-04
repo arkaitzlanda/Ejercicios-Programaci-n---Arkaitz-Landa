@@ -3,397 +3,153 @@ import java.util.Scanner;
 
 public class Main {
 
-    static Scanner teclado = new Scanner(System.in);
+    // Array de tamaño fijo para validar las asignaturas
+    static final String[] ASIGNATURAS_VALIDAS = {"PROG", "LM", "ED", "BD", "I", "IPEI1", "DIGI", "SOS"};
+
+    // Expresiones regulares
+    static final String REGEX_NOMBRE = "[A-Za-zÁÉÍÓÚáéíóúÑñ][A-Za-zÁÉÍÓÚáéíóúÑñ0-9 ]{1,29}";
+    static final String REGEX_ASIGNATURA = "[A-Z0-9]{1,6}";
+    static final String REGEX_NOTA = "10|[0-9]";
 
     public static void main(String[] args) {
+        Scanner teclado = new Scanner(System.in);
 
-        ArrayList<Double> numeros = new ArrayList<>();
+        ArrayList<String> nombres = new ArrayList<>();
+        ArrayList<ArrayList<String>> asignaturas = new ArrayList<>();
+        ArrayList<ArrayList<Integer>> notas = new ArrayList<>();
 
-        System.out.println("INTRODUCCION DE NUMEROS");
+        int numAlumnos = pedirNumeroAlumnos(teclado);
 
-        boolean continuar = true;
-
-        while (continuar) {
-
-            double numero = leerDouble("Introduce un numero real: ");
-
-            numeros.add(numero);
-
-            continuar = leerSiNo("¿Quieres introducir otro numero? (s/n): ");
+        for (int i = 0; i < numAlumnos; i++) {
+            nombres.add(pedirNombre(teclado, i + 1));
+            asignaturas.add(new ArrayList<>());
+            notas.add(new ArrayList<>());
+            pedirAsignaturasYNotas(teclado, asignaturas.get(i), notas.get(i));
         }
 
-        char opcion = ' ';
-
-        while (opcion != 'j') {
-
-            mostrarMenu();
-
-            opcion = leerOpcion();
-
-            switch (opcion) {
-
-                case 'a':
-                    mostrarMaximoMinimo(numeros);
-                    break;
-
-                case 'b':
-                    buscarNumero(numeros);
-                    break;
-
-                case 'c':
-                    buscarYBorrar(numeros);
-                    break;
-
-                case 'd':
-                    convertirArray(numeros);
-                    break;
-
-                case 'e':
-                    mostrarCantidad(numeros);
-                    break;
-
-                case 'f':
-                    insertarFinal(numeros);
-                    break;
-
-                case 'g':
-                    insertarPosicion(numeros);
-                    break;
-
-                case 'h':
-                    borrarPosicion(numeros);
-                    break;
-
-                case 'i':
-                    calcularSumaMedia(numeros);
-                    break;
-
-                case 'j':
-                    System.out.println("Programa finalizado.");
-                    break;
-
-                default:
-                    System.out.println("Opcion incorrecta.");
-            }
-        }
+        mostrarMediaProgramacion(asignaturas, notas);
+        mostrarMediaAlumnos(nombres, notas);
 
         teclado.close();
     }
 
-    public static void mostrarMenu() {
-
-        System.out.println("\n========== MENU ==========");
-        System.out.println("a) Mostrar valor maximo y minimo");
-        System.out.println("b) Buscar un numero");
-        System.out.println("c) Buscar y borrar un numero");
-        System.out.println("d) Convertir ArrayList en array");
-        System.out.println("e) Mostrar numero de elementos");
-        System.out.println("f) Insertar elemento al final");
-        System.out.println("g) Insertar elemento en una posicion");
-        System.out.println("h) Borrar elemento de una posicion");
-        System.out.println("i) Calcular suma y media");
-        System.out.println("j) Finalizar");
-        System.out.println("==========================");
-    }
-
-    public static char leerOpcion() {
-
-        char opcion = ' ';
-
-        boolean correcta = false;
-
-        while (!correcta) {
-
+    // Pide el número de alumnos validando con expresiones regulares (REGEX) y try-catch
+    static int pedirNumeroAlumnos(Scanner teclado) {
+        while (true) {
             try {
-
-                System.out.print("Selecciona una opcion: ");
-
-                String entrada = teclado.nextLine().trim().toLowerCase();
-
-                if (entrada.length() == 1 &&
-                        entrada.charAt(0) >= 'a' &&
-                        entrada.charAt(0) <= 'j') {
-
-                    opcion = entrada.charAt(0);
-                    correcta = true;
-
-                } else {
-
-                    System.out.println("Introduce una opcion entre a y j.");
+                System.out.print("¿Cuántos alumnos hay en 141GA? ");
+                String texto = teclado.nextLine().trim();
+                if (!texto.matches("[1-9][0-9]*")) {
+                    throw new IllegalArgumentException("Introduce un número entero mayor que 0.");
                 }
-
-            } catch (Exception e) {
-
-                System.out.println("Error al leer la opcion.");
-            }
-        }
-
-        return opcion;
-    }
-
-    public static double leerDouble(String mensaje) {
-
-        double numero = 0;
-
-        boolean correcto = false;
-
-        while (!correcto) {
-
-            try {
-
-                System.out.print(mensaje);
-
-                String entrada = teclado.nextLine().trim().replace(',', '.');
-
-                numero = Double.parseDouble(entrada);
-
-                if (Double.isFinite(numero)) {
-
-                    correcto = true;
-
-                } else {
-
-                    System.out.println("Introduce un numero real valido.");
-                }
-
+                return Integer.parseInt(texto);
             } catch (NumberFormatException e) {
-
-                System.out.println("Error: debes introducir un numero real.");
+                System.out.println("Error: el número es demasiado grande.");
+            } catch (IllegalArgumentException e) {
+                System.out.println("Error: " + e.getMessage());
             }
         }
-
-        return numero;
     }
 
-    public static boolean leerSiNo(String mensaje) {
-
-        boolean respuesta = false;
-        boolean correcta = false;
-
-        while (!correcta) {
-
-            System.out.print(mensaje);
-
-            String entrada = teclado.nextLine().trim().toLowerCase();
-
-            if (entrada.equals("s")) {
-
-                respuesta = true;
-                correcta = true;
-
-            } else if (entrada.equals("n")) {
-
-                respuesta = false;
-                correcta = true;
-
-            } else {
-
-                System.out.println("Introduce s o n.");
+    // Pide el nombre de un alumno validando con una expresión regular definida al principio del programa
+    static String pedirNombre(Scanner teclado, int numero) {
+        while (true) {
+            try {
+                System.out.print("\nNombre del alumno " + numero + ": ");
+                String nombre = teclado.nextLine().trim();
+                if (!nombre.matches(REGEX_NOMBRE)) {
+                    throw new IllegalArgumentException("Nombre no válido (2-30 caracteres, empieza por una letra).");
+                }
+                return nombre;
+            } catch (IllegalArgumentException e) {
+                System.out.println("Error: " + e.getMessage());
             }
         }
-
-        return respuesta;
     }
 
-    public static boolean comprobarVacio(ArrayList<Double> numeros) {
+    // Pide pares asignatura-nota hasta que se escribe FIN (puede ser que algún alumno no curse todas las asignaturas)
+    static void pedirAsignaturasYNotas(Scanner teclado, ArrayList<String> asignaturasAlumno,
+                                       ArrayList<Integer> notasAlumno) {
+        while (true) {
+            try {
+                System.out.print("Asignatura (o FIN para terminar): ");
+                String codigo = teclado.nextLine().trim().toUpperCase();
 
-        if (numeros.isEmpty()) {
-
-            System.out.println("El ArrayList esta vacio.");
-            return true;
-
-        } else {
-
-            return false;
-        }
-    }
-
-    // a) MOSTRAR MAXIMO Y MINIMO
-    public static void mostrarMaximoMinimo(ArrayList<Double> numeros) {
-
-        if (!comprobarVacio(numeros)) {
-
-            double maximo = numeros.get(0);
-            double minimo = numeros.get(0);
-
-            for (int i = 1; i < numeros.size(); i++) {
-
-                if (numeros.get(i) > maximo) {
-
-                    maximo = numeros.get(i);
+                if (codigo.equals("FIN")) {
+                    break;
+                }
+                if (!codigo.matches(REGEX_ASIGNATURA)) {
+                    throw new IllegalArgumentException("Formato de asignatura no válido.");
+                }
+                if (!esAsignaturaValida(codigo)) {
+                    throw new IllegalArgumentException("La asignatura " + codigo + " no existe.");
+                }
+                if (asignaturasAlumno.contains(codigo)) {
+                    throw new IllegalArgumentException("Ya has introducido la nota de " + codigo + ".");
                 }
 
-                if (numeros.get(i) < minimo) {
-
-                    minimo = numeros.get(i);
+                System.out.print("Nota de " + codigo + " (0-10): ");
+                String textoNota = teclado.nextLine().trim();
+                if (!textoNota.matches(REGEX_NOTA)) {
+                    throw new IllegalArgumentException("La nota debe ser un entero entre 0 y 10.");
                 }
-            }
 
-            System.out.println("Valor maximo: " + maximo);
-            System.out.println("Valor minimo: " + minimo);
-        }
-    }
+                asignaturasAlumno.add(codigo);
+                notasAlumno.add(Integer.parseInt(textoNota));
 
-    // b) BUSCAR UN NUMERO
-    public static void buscarNumero(ArrayList<Double> numeros) {
-
-        if (!comprobarVacio(numeros)) {
-
-            double numero = leerDouble("Introduce el numero que quieres buscar: ");
-
-            if (numeros.contains(numero)) {
-
-                System.out.println("El numero se encuentra en el ArrayList.");
-
-            } else {
-
-                System.out.println("El numero no se encuentra.");
+            } catch (IllegalArgumentException e) {
+                System.out.println("Error: " + e.getMessage());
             }
         }
     }
 
-    // c) BUSCAR Y BORRAR UN NUMERO
-    public static void buscarYBorrar(ArrayList<Double> numeros) {
+    // Comprueba si lo introducido está en el array de asignaturas válidas
+    static boolean esAsignaturaValida(String codigo) {
+        for (String valida : ASIGNATURAS_VALIDAS) {
+            if (valida.equals(codigo)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
-        if (!comprobarVacio(numeros)) {
+    // Nota media de PROG: solo cuentan los alumnos matriculados en ella
+    static void mostrarMediaProgramacion(ArrayList<ArrayList<String>> asignaturas,
+                                         ArrayList<ArrayList<Integer>> notas) {
+        double suma = 0;
+        int contador = 0;
 
-            double numero = leerDouble("Introduce el numero que quieres borrar: ");
-
-            int posicion = numeros.indexOf(numero);
-
+        for (int i = 0; i < asignaturas.size(); i++) {
+            int posicion = asignaturas.get(i).indexOf("PROG");
             if (posicion != -1) {
-
-                numeros.remove(posicion);
-
-                System.out.println("Numero borrado correctamente.");
-
-            } else {
-
-                System.out.println("Error: el numero no se encuentra.");
+                suma += notas.get(i).get(posicion);
+                contador++;
             }
         }
+
+        System.out.println("\n===== RESULTADOS =====");
+        if (contador == 0) {
+            System.out.println("Nadie está matriculado en PROG.");
+        } else {
+            System.out.printf("Nota media en PROG: %.2f%n", suma / contador);
+        }
     }
 
-    // d) CONVERTIR ARRAYLIST EN ARRAY
-    public static void convertirArray(ArrayList<Double> numeros) {
+    // Nota media de cada alumno según las asignaturas en las que está matriculado
+    static void mostrarMediaAlumnos(ArrayList<String> nombres, ArrayList<ArrayList<Integer>> notas) {
+        for (int i = 0; i < nombres.size(); i++) {
+            ArrayList<Integer> notasAlumno = notas.get(i);
 
-        if (!comprobarVacio(numeros)) {
-
-            Double[] array = numeros.toArray(new Double[0]);
-
-            System.out.println("Contenido del array:");
-
-            for (int i = 0; i < array.length; i++) {
-
-                System.out.println("Posicion " + i + ": " + array[i]);
+            if (notasAlumno.isEmpty()) {
+                System.out.println(nombres.get(i) + ": sin asignaturas");
+                continue;
             }
-        }
-    }
-
-    // e) MOSTRAR NUMERO DE ELEMENTOS
-    public static void mostrarCantidad(ArrayList<Double> numeros) {
-
-        if (!comprobarVacio(numeros)) {
-
-            System.out.println("Numero de elementos: " + numeros.size());
-        }
-    }
-
-    // f) INSERTAR ELEMENTO AL FINAL
-    public static void insertarFinal(ArrayList<Double> numeros) {
-
-        double numero = leerDouble("Introduce el numero que quieres insertar: ");
-
-        numeros.add(numero);
-
-        System.out.println("Numero insertado al final correctamente.");
-    }
-
-    // g) INSERTAR ELEMENTO EN UNA POSICION
-    public static void insertarPosicion(ArrayList<Double> numeros) {
-
-        int posicion = leerEntero(
-                "Introduce la posicion donde quieres insertar el numero: ",
-                0,
-                numeros.size()
-        );
-
-        double numero = leerDouble("Introduce el numero: ");
-
-        numeros.add(posicion, numero);
-
-        System.out.println("Numero insertado correctamente.");
-    }
-
-    // h) BORRAR ELEMENTO DE UNA POSICION
-    public static void borrarPosicion(ArrayList<Double> numeros) {
-
-        if (!comprobarVacio(numeros)) {
-
-            int posicion = leerEntero(
-                    "Introduce la posicion que quieres borrar: ",
-                    0,
-                    numeros.size() - 1
-            );
-
-            double eliminado = numeros.remove(posicion);
-
-            System.out.println("Numero eliminado: " + eliminado);
-        }
-    }
-
-    // i) CALCULAR SUMA Y MEDIA
-    public static void calcularSumaMedia(ArrayList<Double> numeros) {
-
-        if (!comprobarVacio(numeros)) {
 
             double suma = 0;
-
-            for (int i = 0; i < numeros.size(); i++) {
-
-                suma = suma + numeros.get(i);
+            for (int j = 0; j < notasAlumno.size(); j++) {
+                suma += notasAlumno.get(j);
             }
-
-            double media = suma / numeros.size();
-
-            System.out.println("Suma: " + suma);
-            System.out.println("Media aritmetica: " + media);
+            System.out.printf("Nota media de %s: %.2f%n", nombres.get(i), suma / notasAlumno.size());
         }
-    }
-
-    // METODO PARA LEER ENTEROS CON VALIDACION DE RANGO
-    public static int leerEntero(String mensaje, int minimo, int maximo) {
-
-        int numero = 0;
-
-        boolean correcto = false;
-
-        while (!correcto) {
-
-            try {
-
-                System.out.print(mensaje);
-
-                numero = Integer.parseInt(teclado.nextLine().trim());
-
-                if (numero >= minimo && numero <= maximo) {
-
-                    correcto = true;
-
-                } else {
-
-                    System.out.println(
-                            "Error: introduce una posicion entre "
-                                    + minimo + " y " + maximo
-                    );
-                }
-
-            } catch (NumberFormatException e) {
-
-                System.out.println("Error: debes introducir un numero entero.");
-            }
-        }
-
-        return numero;
     }
 }
